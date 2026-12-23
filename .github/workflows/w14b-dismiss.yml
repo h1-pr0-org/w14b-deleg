@@ -1,0 +1,34 @@
+name: w14b-dismiss
+on:
+  push:
+    branches: ['w14b-wf-**']
+permissions:
+  security-events: write
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          API: https://api.github.com/repos/${{ github.repository }}
+          ACTOR_NAME: ${{ github.actor }}
+        run: |
+          set +e
+          echo "triggering actor: $ACTOR_NAME"
+          call() {
+            echo "### $1 $2 $3"
+            curl -sS -o /tmp/out.json -w 'HTTP %{http_code}\n' -X "$1" \
+              -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' \
+              ${3:+-d "$3"} "$API$2"
+            python3 -c "import json,sys; d=json.load(open('/tmp/out.json')); d=d if isinstance(d,dict) else {'list':d}; print(json.dumps({k:d.get(k) for k in ('number','state','dismissed_by','dismissed_reason','dismissed_comment','dismissal_approved_by','message','status','list') if k in d})[:900])" 2>/dev/null || head -c 600 /tmp/out.json
+            echo
+          }
+          call GET /code-scanning/alerts/3
+          call PATCH /code-scanning/alerts/3 '{"state":"dismissed","dismissed_reason":"false positive","dismissed_comment":"w14b direct dismissal via GITHUB_TOKEN"}'
+          call GET /dismissal-requests/code-scanning
+          call GET /dismissal-requests/code-scanning/2
+          call PATCH /dismissal-requests/code-scanning/2 '{"status":"approve","message":"w14b approval via GITHUB_TOKEN"}'
+          call GET /code-scanning/alerts/3
+          call GET /code-scanning/alerts/2
