@@ -1,0 +1,19 @@
+name: w14b-upload
+on:
+  push:
+    branches: ['w14b-up-**']
+permissions:
+  security-events: write
+  contents: read
+  actions: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REAL_RUN: "51447904043"
+          ROWS: "advanced,dynamic-ownrun,dynamic-realrun"
+        run: python3 w14b_probe.py
