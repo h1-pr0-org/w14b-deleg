@@ -1,0 +1,22 @@
+name: w14b-upload
+on:
+  push:
+    branches: ['w14b-up-**']
+permissions:
+  security-events: read
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          W14B_ROWS: "dynamic"
+          W14B_REF: ""
+          W14B_SHA: ""
+          W14B_BASE_REF: ""
+          W14B_BASE_SHA: ""
+          W14B_CATEGORY: "/language:javascript-typescript"
+        run: python3 w14b_probe.py
